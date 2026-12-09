@@ -2204,6 +2204,27 @@ class TestMountinfoParsing:
         expected = ("none", "tmpfs", "/run/lock")
         assert expected == util.parse_mount_info("/run/lock", lines)
 
+    def test_get_mount_info_resolves_symlinked_path(self, tmp_path, mocker):
+        """A symlinked path resolves to the mount of its target."""
+        real = tmp_path / "real"
+        real.mkdir()
+        link = tmp_path / "link"
+        link.symlink_to(real)
+        mount_point = os.path.realpath(real)
+        mocker.patch(M_PATH + "os.path.exists", return_value=True)
+        mocker.patch(
+            M_PATH + "load_text_file",
+            return_value=(
+                "20 1 0:20 / / rw - ext4 /dev/sda1 rw\n"
+                "21 20 0:21 / %s rw - ext4 /dev/sda2 rw\n" % mount_point
+            ),
+        )
+        assert (
+            "/dev/sda2",
+            "ext4",
+            mount_point,
+        ) == util.get_mount_info(str(link))
+
     @mock.patch("cloudinit.subp.subp")
     def test_parse_mount_with_ext(self, mount_out):
         mount_out.return_value = (

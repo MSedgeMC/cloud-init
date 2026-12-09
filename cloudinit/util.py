@@ -2815,6 +2815,11 @@ def get_mount_info(path, log=LOG, get_mnt_opts=False):
     #
     # So use /proc/$$/mountinfo to find the device underlying the
     # input path.
+    #
+    # Mount point paths in mountinfo are canonical, so resolve the query
+    # path first: symlinks, "." and ".." components and relative paths
+    # would otherwise be matched against unrelated mount points.
+    path = os.path.realpath(path)
     mountinfo_path = "/proc/%s/mountinfo" % os.getpid()
     if os.path.exists(mountinfo_path):
         lines = load_text_file(mountinfo_path).splitlines()
