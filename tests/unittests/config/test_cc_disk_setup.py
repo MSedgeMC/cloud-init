@@ -159,6 +159,37 @@ class TestCheckPartitionLayout:
         )
 
 
+class TestEnumerateDisk:
+    @mock.patch("cloudinit.config.cc_disk_setup.subp.subp")
+    def test_hex_escaped_label_is_decoded(self, m_subp):
+        """lsblk hex-escapes unsafe characters in --pairs output."""
+        m_subp.return_value = (
+            (
+                'NAME="loop0" TYPE="loop" FSTYPE="ext4" '
+                'LABEL="caf\\xc3\\xa9"'
+            ),
+            "",
+        )
+        assert [
+            {
+                "name": "loop0",
+                "type": "loop",
+                "fstype": "ext4",
+                "label": "café",
+            }
+        ] == list(cc_disk_setup.enumerate_disk("/dev/loop0"))
+
+    @mock.patch("cloudinit.config.cc_disk_setup.subp.subp")
+    def test_literal_hex_escape_text_is_preserved(self, m_subp):
+        r"""A literal \xNN label is escaped as \x5c and decoded once."""
+        m_subp.return_value = (
+            'NAME="loop0" TYPE="loop" FSTYPE="ext4" LABEL="\\x5cx20"',
+            "",
+        )
+        disk = list(cc_disk_setup.enumerate_disk("/dev/loop0"))
+        assert "\\x20" == disk[0]["label"]
+
+
 class TestUpdateFsSetupDevices:
     def test_regression_1634678(self):
         # Cf. https://bugs.launchpad.net/cloud-init/+bug/1634678

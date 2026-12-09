@@ -10,6 +10,7 @@
 import json
 import logging
 import os
+import re
 import shlex
 from pathlib import Path
 
@@ -156,6 +157,25 @@ def value_splitter(values, start=None):
         yield key, value
 
 
+_LSBLK_HEX_ESCAPE = re.compile(r"(?:\\x[0-9a-fA-F]{2})+")
+
+
+def _decode_lsblk_escapes(value: str) -> str:
+    r"""Decode the hex escapes lsblk uses for unsafe characters.
+
+    lsblk --pairs quotes values and escapes unsafe characters as
+    ``\xNN`` byte sequences, which shlex.split leaves untouched.  The
+    escaped bytes are decoded as UTF-8 so labels containing quotes,
+    backslashes, control characters or non-ASCII text are restored.
+    """
+
+    def _decode(match):
+        escaped = match.group(0).replace("\\x", "")
+        return bytes.fromhex(escaped).decode("utf-8", "surrogateescape")
+
+    return _LSBLK_HEX_ESCAPE.sub(_decode, value)
+
+
 def enumerate_disk(device, nodeps=False):
     """
     Enumerate the elements of a child device.
@@ -193,7 +213,7 @@ def enumerate_disk(device, nodeps=False):
     parts = [x for x in (info.strip()).splitlines() if len(x.split()) > 0]
 
     for part in parts:
-        d = {
+        d: dict = {
             "name": None,
             "type": None,
             "fstype": None,
@@ -201,7 +221,7 @@ def enumerate_disk(device, nodeps=False):
         }
 
         for key, value in value_splitter(part):
-            d[key.lower()] = value
+            d[key.lower()] = _decode_lsblk_escapes(value)
 
         yield d
 
