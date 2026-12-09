@@ -117,6 +117,26 @@ class TestInstallChefOmnibus:
         assert expected_kwargs == called_kwargs
 
 
+class TestPostRunChef:
+    def test_deletes_configured_validation_key(self, tmp_path, monkeypatch):
+        """Post-run cleanup removes the configured validation key only."""
+        default_key = tmp_path / "validation.pem"
+        configured_key = tmp_path / "custom-validation.pem"
+        default_key.write_text("default")
+        configured_key.write_text("configured")
+        monkeypatch.setattr(
+            cc_chef, "CHEF_VALIDATION_PEM_PATH", str(default_key)
+        )
+        cc_chef.post_run_chef(
+            {
+                "validation_key": str(configured_key),
+                "delete_validation_post_exec": True,
+            }
+        )
+        assert not configured_key.exists()
+        assert default_key.exists()
+
+
 @pytest.mark.usefixtures("fake_filesystem")
 class TestChef:
 

@@ -104,8 +104,9 @@ def post_run_chef(chef_cfg):
     delete_pem = util.get_cfg_option_bool(
         chef_cfg, "delete_validation_post_exec", default=False
     )
-    if delete_pem and os.path.isfile(CHEF_VALIDATION_PEM_PATH):
-        os.unlink(CHEF_VALIDATION_PEM_PATH)
+    vkey_path = chef_cfg.get("validation_key", CHEF_VALIDATION_PEM_PATH)
+    if delete_pem and os.path.isfile(vkey_path):
+        os.unlink(vkey_path)
 
 
 def get_template_params(iid, chef_cfg):
