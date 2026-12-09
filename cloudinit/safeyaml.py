@@ -192,6 +192,21 @@ class _CustomSafeLoaderWithMarks(yaml.SafeLoader):
             )
             if line_num not in self.schemamarks_by_line:
                 self.schemamarks_by_line[line_num] = [new_mark]
+                if nested_path_prefix:
+                    # The item starts its own line, so there are no marks on
+                    # that line to reparent against. Reparent marks already
+                    # recorded for the item's remaining lines; otherwise
+                    # nested items inherit the enclosing sequence's indexes.
+                    for inner_line in range(
+                        line_num + 1, sequence_item.end_mark.line + 1
+                    ):
+                        if inner_line in self.schemamarks_by_line:
+                            self.schemamarks_by_line[inner_line] = (
+                                _add_mark_and_reparent_marks(
+                                    new_mark,
+                                    self.schemamarks_by_line[inner_line],
+                                )
+                            )
             else:
                 if line_num == sequence_item.end_mark.line:
                     schema_marks = self.schemamarks_by_line[line_num]

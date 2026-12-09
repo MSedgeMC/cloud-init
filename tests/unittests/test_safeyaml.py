@@ -68,6 +68,18 @@ class TestLoadWithMarks:
                 id="separate_dicts_nested_lists",
             ),
             pytest.param(
+                b"a:\n- [\n  1, 2]\n",
+                {"a": [[1, 2]]},
+                {"a": 1, "a.0": 2, "a.0.0": 3, "a.0.1": 3},
+                id="multiline_flow_item_on_own_line",
+            ),
+            pytest.param(
+                b"- [\n  1, 2]\n",
+                [[1, 2]],
+                {},
+                id="multiline_flow_item_nondict",
+            ),
+            pytest.param(
                 b"a:\n- {a1: 1}\n- {a2: 2}\n",
                 {"a": [{"a1": 1}, {"a2": 2}]},
                 {"a": 1, "a.0": 2, "a.0.a1": 2, "a.1": 3, "a.1.a2": 3},
