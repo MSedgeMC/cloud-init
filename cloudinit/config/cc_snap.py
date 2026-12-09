@@ -38,7 +38,7 @@ def add_assertions(assertions, assertions_file):
         return
     LOG.debug("Importing user-provided snap assertions")
     if isinstance(assertions, dict):
-        assertions = assertions.values()
+        assertions = [v for _, v in sorted(assertions.items())]
     elif not isinstance(assertions, list):
         raise TypeError(
             "assertion parameter was not a list or dict: {assertions}".format(

@@ -171,6 +171,18 @@ class TestAddAssertions:
             assert_file
         )
 
+    @mock.patch("cloudinit.config.cc_snap.subp.subp")
+    def test_add_assertions_sorts_dict_by_key(self, m_subp, tmpdir):
+        """Assertions provided as a dict are acked in sorted key order."""
+        assert_file = tmpdir.join("snapd.assertions")
+        assertions = {
+            "02": ACCOUNT_ASSERTION,
+            "01": SYSTEM_USER_ASSERTION,
+        }
+        add_assertions(assertions, assert_file)
+        expected = "\n".join([SYSTEM_USER_ASSERTION, ACCOUNT_ASSERTION])
+        assert expected == util.load_text_file(assert_file)
+
 
 @pytest.mark.usefixtures("fake_filesystem")
 class TestRunCommands:
