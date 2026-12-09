@@ -399,10 +399,11 @@ def sanitize_mounts_configuration(
         sanitized_devname = sanitize_devname(
             start, cloud.device_name_to_device, aliases=device_aliases
         )
-        if sanitized_devname_is_valid(start, sanitized_devname, fstab_devs):
-            updated_line = [sanitized_devname] + line[1:]
-        else:
-            updated_line = line
+        if not sanitized_devname_is_valid(
+            start, sanitized_devname, fstab_devs
+        ):
+            continue
+        updated_line = [sanitized_devname] + line[1:]
 
         # Ensure all tokens are strings as users may not have quoted them
         # If token is None, replace it with the default value

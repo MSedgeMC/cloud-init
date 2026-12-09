@@ -437,6 +437,28 @@ class TestFstabHandling:
             fstab_new_content = fd.read()
             assert fstab_expected_content == fstab_new_content
 
+    def test_fstab_existing_mount_not_duplicated(self):
+        """A configured mount already in fstab is not added a second time.
+
+        Entries without the cloudconfig comment are not managed by
+        cloud-init, so rewriting the same mount with the comment would
+        duplicate it.
+        """
+        fstab_original_content = "/dev/sda1\t/mnt\text4\tdefaults\t0\t2\n"
+        with open(cc_mounts.FSTAB_PATH, "w") as fd:
+            fd.write(fstab_original_content)
+        cfg = {
+            "mounts": [
+                ["/dev/sda1", "/mnt", "ext4", "defaults", "0", "2"],
+            ]
+        }
+
+        cc_mounts.handle("", cfg, self.mock_cloud, [])
+
+        with open(cc_mounts.FSTAB_PATH, "r") as fd:
+            fstab_new_content = fd.read()
+        assert fstab_new_content.count("/dev/sda1") == 1
+
     def test_fstab_alternate_swap_device_already_configured(self):
         """Ensure that cloud-init will add a discovered swap device to
         /etc/fstab even when there exists a swap definition on another
