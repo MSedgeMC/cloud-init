@@ -4936,7 +4936,7 @@ iface bond0 inet6 static
             """)
         },
         "expected_sysconfig_rhel": {
-            "ifcfg-eth0": textwrap.dedent("""\
+            "ifcfg-interface0": textwrap.dedent("""\
                 # Created by cloud-init automatically, do not edit.
                 #
                 BOOTPROTO=none
@@ -4944,7 +4944,7 @@ iface bond0 inet6 static
                 DEVICE=interface0
                 DNS1=1.1.1.1
                 DNS2=3.3.3.3
-                DOMAIN=aaaa cccc
+                DOMAIN="aaaa cccc"
                 GATEWAY=192.168.1.1
                 HWADDR=11:22:33:44:55:66
                 IPADDR=192.168.1.20

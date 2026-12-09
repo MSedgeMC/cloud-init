@@ -103,6 +103,9 @@ def _extract_addresses(config: dict, entry: dict, ifname, features: Callable):
     routes = []
     nameservers = []
     searchdomains = []
+    iface_dns = config.get("dns") or {}
+    nameservers.extend(_listify(iface_dns.get("nameservers", [])) or [])
+    searchdomains.extend(_listify(iface_dns.get("search", [])) or [])
     subnets = config.get("subnets", [])
     if subnets is None:
         subnets = []
@@ -151,9 +154,17 @@ def _extract_addresses(config: dict, entry: dict, ifname, features: Callable):
                     new_route["metric"] = sn_metric
                 routes.append(new_route)
             if "dns_nameservers" in subnet:
-                nameservers += _listify(subnet.get("dns_nameservers", []))
+                nameservers.extend(
+                    ns
+                    for ns in _listify(subnet.get("dns_nameservers", []))
+                    if ns not in nameservers
+                )
             if "dns_search" in subnet:
-                searchdomains += _listify(subnet.get("dns_search", []))
+                searchdomains.extend(
+                    domain
+                    for domain in _listify(subnet.get("dns_search", []))
+                    if domain not in searchdomains
+                )
             if "mtu" in subnet:
                 mtukey = "mtu"
                 if subnet_is_ipv6(subnet) and "ipv6-mtu" in features():

@@ -410,6 +410,15 @@ class Renderer(renderer.Renderer):
         ):
             iface_cfg["ETHTOOL_OPTS"] = "wol g"
 
+        iface_dns = iface.get("dns") or {}
+        if iface_dns and flavor != "suse":
+            for i, nameserver in enumerate(
+                iface_dns.get("nameservers", [])[:3], 1
+            ):
+                iface_cfg[f"DNS{i}"] = nameserver
+            if iface_dns.get("search"):
+                iface_cfg["DOMAIN"] = " ".join(iface_dns["search"])
+
     @classmethod
     def _render_subnets(cls, iface_cfg, subnets, has_default_route, flavor):
         # setting base values
@@ -601,7 +610,14 @@ class Renderer(renderer.Renderer):
                         iface_cfg["GATEWAY"] = subnet["gateway"]
 
                 if "dns_search" in subnet and flavor != "suse":
-                    iface_cfg["DOMAIN"] = " ".join(subnet["dns_search"])
+                    domains = (iface_cfg.get("DOMAIN") or "").split()
+                    domains.extend(
+                        domain
+                        for domain in subnet["dns_search"]
+                        if domain not in domains
+                    )
+                    if domains:
+                        iface_cfg["DOMAIN"] = " ".join(domains)
 
                 if "dns_nameservers" in subnet and flavor != "suse":
                     if len(subnet["dns_nameservers"]) > 3:
@@ -612,8 +628,20 @@ class Renderer(renderer.Renderer):
                             iface_cfg.name,
                             len(subnet["dns_nameservers"]),
                         )
-                    for i, k in enumerate(subnet["dns_nameservers"][:3], 1):
-                        iface_cfg["DNS" + str(i)] = k
+                    dns_index = 1
+                    while f"DNS{dns_index}" in iface_cfg:
+                        dns_index += 1
+                    existing = {
+                        iface_cfg.get(f"DNS{i}") for i in range(1, dns_index)
+                    }
+                    for nameserver in subnet["dns_nameservers"]:
+                        if nameserver in existing:
+                            continue
+                        if dns_index > 3:
+                            break
+                        iface_cfg[f"DNS{dns_index}"] = nameserver
+                        existing.add(nameserver)
+                        dns_index += 1
 
     @classmethod
     def _render_subnet_routes(cls, iface_cfg, route_cfg, subnets, flavor):

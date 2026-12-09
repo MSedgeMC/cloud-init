@@ -2250,13 +2250,7 @@ USERCTL=no
             ("wakeonlan_disabled", "yaml_v2"),
             ("wakeonlan_enabled", "yaml_v2"),
             ("v2-bridges-set-name", "yaml"),
-            pytest.param(
-                "v1-dns",
-                "yaml",
-                marks=pytest.mark.xfail(
-                    reason="sysconfig should render interface-level DNS"
-                ),
-            ),
+            ("v1-dns", "yaml"),
             ("v2-dns", "yaml"),
             pytest.param(
                 "large_v2",
@@ -4330,13 +4324,7 @@ class TestNetplanRoundTrip:
             ("wakeonlan_enabled", "yaml_v2"),
             ("large_v1", "yaml"),
             ("manual", "yaml"),
-            pytest.param(
-                "v1-dns",
-                "yaml",
-                marks=pytest.mark.xfail(
-                    reason="netplan should render interface-level nameservers"
-                ),
-            ),
+            ("v1-dns", "yaml"),
         ],
     )
     def test_config(self, expected_name, yaml_version):
