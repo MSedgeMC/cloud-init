@@ -120,6 +120,24 @@ class TestReadSysNet:
         """read_sys_net_safe returns False on file not found failures."""
         assert not net.read_sys_net_safe("dev", "attr")
 
+    def test_read_sys_net_handles_directory_with_on_enoent(self):
+        """read_sys_net treats a directory like a missing attribute.
+
+        Some sysfs attributes are symlinks to directories (e.g. device/device
+        for mac802154_hwsim WPAN interfaces), which raises IsADirectoryError
+        when read. Callers that handle a missing attribute should also handle
+        this case. See GH-4257.
+        """
+        os.makedirs(os.path.join(self.sysdir, "dev", "attr"))
+        handled_errors = []
+
+        def on_enoent(e):
+            handled_errors.append(e)
+            return False
+
+        assert not net.read_sys_net("dev", "attr", on_enoent=on_enoent)
+        assert isinstance(handled_errors[0], IsADirectoryError)
+
     def test_read_sys_net_int_returns_none_on_error(self):
         """read_sys_net_safe returns None on failures."""
         assert not net.read_sys_net_int("dev", "attr")
@@ -683,6 +701,27 @@ class TestGetInterfaceMAC:
             source_dev_mac,
         )
         assert source_dev_mac == net.get_interface_mac("eth1")
+
+    def test_device_devid_directory_returns_none(self):
+        """device/device pointing at a directory yields no device id.
+
+        mac802154_hwsim WPAN interfaces expose device/device as a symlink to
+        a directory, so reading it raises IsADirectoryError. See GH-4257.
+        """
+        os.makedirs(os.path.join(self.sysdir, "wpan1", "device", "device"))
+        assert net.device_devid("wpan1") is None
+
+    def test_get_interfaces_with_directory_device_id(self):
+        """get_interfaces lists a WPAN interface without failing.
+
+        Regression test for GH-4257: IsADirectoryError from device/device
+        used to abort network configuration in the init-local stage.
+        """
+        mac = "aa:bb:cc:aa:bb:cc"
+        write_file(os.path.join(self.sysdir, "wpan1", "address"), mac)
+        write_file(os.path.join(self.sysdir, "wpan1", "addr_assign_type"), "0")
+        os.makedirs(os.path.join(self.sysdir, "wpan1", "device", "device"))
+        assert [("wpan1", mac, None, None)] == net.get_interfaces()
 
     def test_get_interfaces_empty_list_without_sys_net(self):
         """get_interfaces returns an empty list when missing SYS_CLASS_NET."""

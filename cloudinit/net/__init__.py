@@ -79,7 +79,10 @@ def read_sys_net(
         contents = util.load_text_file(dev_path)
     except (OSError, IOError) as e:
         e_errno = getattr(e, "errno", None)
-        if e_errno in (errno.ENOENT, errno.ENOTDIR):
+        # EISDIR: some sysfs attributes are symlinks to directories, e.g.
+        # device/device for mac802154_hwsim WPAN interfaces. Treat them as
+        # an absent attribute instead of aborting network configuration.
+        if e_errno in (errno.ENOENT, errno.ENOTDIR, errno.EISDIR):
             if on_enoent is not None:
                 return on_enoent(e)
         if e_errno in (errno.EINVAL,):
