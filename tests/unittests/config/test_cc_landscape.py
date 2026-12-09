@@ -248,6 +248,54 @@ class TestLandscape:
         cc_landscape.handle("notimportant", cfg, mycloud, [])
         assert "Client already registered to Landscape" in caplog.text
 
+    def test_handler_passes_comma_delimited_values_as_strings(
+        self, m_subp, tmpdir
+    ):
+        """Comma-delimited client.conf values become single arguments.
+
+        ConfigObj parses comma-delimited values such as tags into lists.
+        Passing such a list as one argv element to landscape-config raises
+        TypeError from subprocess.
+        """
+        client_fn = tmpdir.join("client.conf")
+        client_fn.write("[client]\ntags = tag1, tag2\n")
+        mycloud = get_cloud("ubuntu")
+        mycloud.distro = mock.MagicMock()
+        cfg = {"landscape": {"client": {}}}
+        expected_calls = [
+            mock.call(
+                ["landscape-config", "--silent", "--is-registered"], rcs=[5]
+            ),
+            mock.call(
+                [
+                    "landscape-config",
+                    "--silent",
+                    "--data-path",
+                    "/var/lib/landscape/client",
+                    "--log-level",
+                    "info",
+                    "--ping-url",
+                    "http://landscape.canonical.com/ping",
+                    "--tags",
+                    "tag1, tag2",
+                    "--url",
+                    "https://landscape.canonical.com/message-system",
+                ]
+            ),
+        ]
+        wrap_and_call(
+            "cloudinit.config.cc_landscape",
+            {
+                "LSC_CLIENT_CFG_FILE": {"new": client_fn.strpath},
+            },
+            cc_landscape.handle,
+            "notimportant",
+            cfg,
+            mycloud,
+            None,
+        )
+        assert expected_calls == m_subp.call_args_list
+
 
 class TestLandscapeSchema:
     @pytest.mark.parametrize(

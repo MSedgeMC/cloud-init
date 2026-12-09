@@ -68,10 +68,15 @@ def handle(name: str, cfg: Config, cloud: Cloud, args: list) -> None:
         ls_cloudcfg,
     ]
     # Flatten dict k,v pairs to [--KEY1, VAL1, --KEY2, VAL2, ...]
+    # ConfigObj parses comma-delimited values into lists, but
+    # landscape-config expects a single comma-delimited string.
     cmd_params = list(
         chain(
             *[
-                [f"--{k.replace('_', '-')}", v]
+                [
+                    f"--{k.replace('_', '-')}",
+                    ", ".join(v) if isinstance(v, list) else v,
+                ]
                 for k, v in sorted(
                     merge_together(merge_data)["client"].items()
                 )
